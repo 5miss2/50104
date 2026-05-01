@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}更改状态 - 签证办理系统{% endblock %}
+{% block title %}推进流程 - 签证办理系统{% endblock %}
 
 {% block content %}
 <div class="row mb-4">
@@ -10,48 +10,162 @@
                 <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
                 <li class="breadcrumb-item"><a href="{{ url_for('applications.list') }}">签证申请</a></li>
                 <li class="breadcrumb-item"><a href="{{ url_for('applications.detail', id=application.id) }}">{{ application.application_number }}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">更改状态</li>
+                <li class="breadcrumb-item active" aria-current="page">推进流程</li>
             </ol>
         </nav>
     </div>
 </div>
 
 <div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card">
+    <div class="col-md-8">
+        <div class="card mb-4">
             <div class="card-header">
-                <i class="bi bi-arrow-repeat me-2"></i>更改申请状态
+                <i class="bi bi-info-circle me-2"></i>申请当前状态
             </div>
             <div class="card-body">
-                <div class="alert alert-info mb-4">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <strong>申请编号：</strong>{{ application.application_number }}<br>
-                            <strong>客户：</strong>{{ application.customer.name }}
-                        </div>
-                        <div class="col-md-6">
-                            <strong>当前状态：</strong>
-                            <span class="badge badge-status {{ application.get_status_badge_class() }}">
-                                {{ application.get_status_display() }}
-                            </span>
+                <div class="row align-items-center">
+                    <div class="col-md-3 text-center">
+                        <div class="bg-primary bg-opacity-10 p-4 rounded d-inline-flex">
+                            <i class="bi {{ application.get_status_icon() }} text-primary" style="font-size: 2rem;"></i>
                         </div>
                     </div>
+                    <div class="col-md-9">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr>
+                                <td class="text-muted w-25">申请编号</td>
+                                <td><code class="text-primary fw-bold">{{ application.application_number }}</code></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">客户</td>
+                                <td>{{ application.customer.name }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">签证类型</td>
+                                <td>{{ application.visa_type.country.name }} - {{ application.visa_type.name }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">当前状态</td>
+                                <td>
+                                    <span class="badge badge-status {{ application.get_status_badge_class() }}" 
+                                          style="font-size: 0.95rem; padding: 6px 12px;">
+                                        <i class="bi {{ application.get_status_icon() }} me-1"></i>
+                                        {{ application.get_status_display() }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
                 </div>
+            </div>
+        </div>
+
+        {% if available_statuses %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-arrow-right-circle me-2"></i>下一步操作
+            </div>
+            <div class="card-body">
+                <p class="text-muted mb-4">选择要推进到的下一状态：</p>
                 
                 <form method="POST">
                     {{ form.hidden_tag() }}
                     
-                    <div class="mb-4">
-                        {{ form.status.label(class="form-label") }}
-                        {{ form.status(class="form-select") }}
-                        {% for error in form.status.errors %}
-                        <small class="text-danger">{{ error }}</small>
+                    <div class="row mb-4">
+                        {% for value, label in form.status.choices %}
+                        {% set icon = value %}
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check card p-3 h-100 {% if loop.first %}border-primary{% endif %}"
+                                 style="cursor: pointer;">
+                                <input class="form-check-input" type="radio" name="status" 
+                                       id="status_{{ value }}" value="{{ value }}"
+                                       {% if loop.first %}checked{% endif %}>
+                                <label class="form-check-label w-100" for="status_{{ value }}">
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            {% if value == 'materials_collecting' %}
+                                            <i class="bi bi-box-seam text-info fs-4"></i>
+                                            {% elif value == 'materials_verifying' %}
+                                            <i class="bi bi-search text-warning fs-4"></i>
+                                            {% elif value == 'materials_verified' %}
+                                            <i class="bi bi-check-circle text-success fs-4"></i>
+                                            {% elif value == 'fee_pending' %}
+                                            <i class="bi bi-cash-stack text-warning fs-4"></i>
+                                            {% elif value == 'fee_paid' %}
+                                            <i class="bi bi-credit-card-2-front text-success fs-4"></i>
+                                            {% elif value == 'submitted' %}
+                                            <i class="bi bi-send text-primary fs-4"></i>
+                                            {% elif value == 'embassy_received' %}
+                                            <i class="bi bi-inbox text-primary fs-4"></i>
+                                            {% elif value == 'embassy_processing' %}
+                                            <i class="bi bi-hourglass-split text-warning fs-4"></i>
+                                            {% elif value == 'approved' %}
+                                            <i class="bi bi-award text-success fs-4"></i>
+                                            {% elif value == 'rejected' %}
+                                            <i class="bi bi-x-circle text-danger fs-4"></i>
+                                            {% elif value == 'passport_returned' %}
+                                            <i class="bi bi-box-arrow-in-down text-info fs-4"></i>
+                                            {% elif value == 'notified' %}
+                                            <i class="bi bi-bell text-info fs-4"></i>
+                                            {% elif value == 'delivering' %}
+                                            <i class="bi bi-truck text-primary fs-4"></i>
+                                            {% elif value == 'delivered' %}
+                                            <i class="bi bi-check2-circle text-success fs-4"></i>
+                                            {% elif value == 'completed' %}
+                                            <i class="bi bi-flag-checkered text-success fs-4"></i>
+                                            {% elif value == 'cancelled' %}
+                                            <i class="bi bi-x-circle text-secondary fs-4"></i>
+                                            {% else %}
+                                            <i class="bi bi-circle text-secondary fs-4"></i>
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-1 fw-bold">{{ label }}</h6>
+                                            <small class="text-muted">
+                                                {% if value == 'materials_collecting' %}
+                                                开始收集客户签证材料
+                                                {% elif value == 'materials_verifying' %}
+                                                开始审核客户提交的材料
+                                                {% elif value == 'materials_verified' %}
+                                                材料审核通过，等待缴费
+                                                {% elif value == 'fee_pending' %}
+                                                等待客户缴纳签证费用
+                                                {% elif value == 'fee_paid' %}
+                                                费用已收到，准备递交使馆
+                                                {% elif value == 'submitted' %}
+                                                申请已递交给使馆
+                                                {% elif value == 'embassy_received' %}
+                                                使馆已签收申请材料
+                                                {% elif value == 'embassy_processing' %}
+                                                使馆正在审核申请
+                                                {% elif value == 'approved' %}
+                                                签证已获批
+                                                {% elif value == 'rejected' %}
+                                                签证申请被拒绝
+                                                {% elif value == 'passport_returned' %}
+                                                护照已从使馆取回
+                                                {% elif value == 'notified' %}
+                                                已通知客户出签结果
+                                                {% elif value == 'delivering' %}
+                                                护照已寄出
+                                                {% elif value == 'delivered' %}
+                                                护照已送达客户
+                                                {% elif value == 'completed' %}
+                                                业务办结归档
+                                                {% elif value == 'cancelled' %}
+                                                终止此申请
+                                                {% endif %}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
                         {% endfor %}
                     </div>
                     
                     <div class="mb-4">
                         {{ form.notes.label(class="form-label") }}
-                        {{ form.notes(class="form-control", rows=3, placeholder="状态变更备注（可选）") }}
+                        {{ form.notes(class="form-control", rows=3, placeholder="状态变更备注（可选，例如：材料齐全、费用已收等）") }}
                         {% for error in form.notes.errors %}
                         <small class="text-danger">{{ error }}</small>
                         {% endfor %}
@@ -61,11 +175,24 @@
                         <a href="{{ url_for('applications.detail', id=application.id) }}" class="btn btn-secondary me-2">
                             <i class="bi bi-x-circle me-1"></i>取消
                         </a>
-                        {{ form.submit(class="btn btn-primary") }}
+                        {{ form.submit(class="btn btn-primary", value="确认推进") }}
                     </div>
                 </form>
             </div>
         </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-flag-checkered text-success" style="font-size: 3rem;"></i>
+                <h5 class="mt-3">此申请已完成或已取消</h5>
+                <p class="text-muted mb-0">无法进行状态变更</p>
+                <a href="{{ url_for('applications.detail', id=application.id) }}" 
+                   class="btn btn-primary mt-3">
+                    <i class="bi bi-arrow-left me-1"></i>返回详情
+                </a>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

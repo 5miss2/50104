@@ -2,6 +2,84 @@
 
 {% block title %}{{ application.application_number }} - 签证申请详情 - 签证办理系统{% endblock %}
 
+{% block extra_css %}
+<style>
+    .process-timeline {
+        position: relative;
+    }
+    .process-timeline::before {
+        content: '';
+        position: absolute;
+        left: 20px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e2e8f0;
+    }
+    .timeline-item {
+        position: relative;
+        padding-left: 50px;
+        padding-bottom: 20px;
+    }
+    .timeline-item:last-child {
+        padding-bottom: 0;
+    }
+    .timeline-item .timeline-icon {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+    .timeline-item.completed .timeline-icon {
+        background: #10b981;
+        color: white;
+    }
+    .timeline-item.current .timeline-icon {
+        background: #3b82f6;
+        color: white;
+        animation: pulse 2s infinite;
+    }
+    .timeline-item.pending .timeline-icon {
+        background: #e5e7eb;
+        color: #9ca3af;
+    }
+    .timeline-item .timeline-label {
+        font-weight: 500;
+        margin-bottom: 2px;
+    }
+    .timeline-item.completed .timeline-label {
+        color: #10b981;
+    }
+    .timeline-item.current .timeline-label {
+        color: #3b82f6;
+    }
+    .timeline-item.pending .timeline-label {
+        color: #9ca3af;
+    }
+    .timeline-item .timeline-desc {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+    @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+        50% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+    }
+    .progress-card {
+        border-left: 4px solid;
+    }
+    .material-progress {
+        height: 8px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="row mb-4">
     <div class="col-12 d-flex justify-content-between align-items-center">
@@ -15,7 +93,7 @@
         <div>
             <a href="{{ url_for('applications.change_status', id=application.id) }}" 
                class="btn btn-outline-warning me-2">
-                <i class="bi bi-arrow-repeat me-1"></i>更改状态
+                <i class="bi bi-arrow-repeat me-1"></i>推进流程
             </a>
             <a href="{{ url_for('applications.edit', id=application.id) }}" 
                class="btn btn-outline-primary me-2">
@@ -30,7 +108,7 @@
         <div class="card border-primary">
             <div class="card-body">
                 <div class="row align-items-center">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <div class="d-flex align-items-center">
                             <div class="bg-primary bg-opacity-10 p-3 rounded me-3">
                                 <i class="bi bi-file-earmark-text text-primary" style="font-size: 1.5rem;"></i>
@@ -41,14 +119,15 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <h6 class="text-muted mb-1">当前状态</h6>
                         <span class="badge badge-status {{ application.get_status_badge_class() }}" 
-                              style="font-size: 1rem; padding: 6px 12px;">
+                              style="font-size: 0.9rem; padding: 6px 12px;">
+                            <i class="bi {{ application.get_status_icon() }} me-1"></i>
                             {{ application.get_status_display() }}
                         </span>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <h6 class="text-muted mb-1">客户</h6>
                         <a href="{{ url_for('customers.detail', id=application.customer.id) }}" 
                            class="fw-bold text-decoration-none">
@@ -64,6 +143,114 @@
                             -
                             {% endif %}
                         </span>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-muted mb-1">办理进度</h6>
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                <div class="progress-bar bg-primary" role="progressbar" 
+                                     style="width: {{ application.get_progress_percentage() }}%;" 
+                                     aria-valuenow="{{ application.get_progress_percentage() }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                            <span class="fw-bold text-primary">{{ application.get_progress_percentage() }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-diagram-3 me-2"></i>办理流程
+            </div>
+            <div class="card-body">
+                <div class="process-timeline">
+                    {% for step in flow_steps %}
+                    <div class="timeline-item {{ 'completed' if step.is_completed else ('current' if step.is_current else 'pending') }}">
+                        <div class="timeline-icon">
+                            <i class="bi {{ step.icon }}"></i>
+                        </div>
+                        <div class="timeline-label">
+                            {{ step.display }}
+                            {% if step.is_decision %}
+                                {% if application.status == 'approved' %}
+                                    <span class="badge bg-success ms-2">通过</span>
+                                {% elif application.status == 'rejected' %}
+                                    <span class="badge bg-danger ms-2">拒签</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="timeline-desc">
+                            {% if step.is_completed %}
+                                <i class="bi bi-check-circle-fill me-1"></i>已完成
+                            {% elif step.is_current %}
+                                <i class="bi bi-hourglass-split me-1"></i>进行中
+                            {% else %}
+                                <i class="bi bi-circle me-1"></i>待处理
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card progress-card border-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-3 text-center">
+                        <div class="bg-info bg-opacity-10 p-3 rounded">
+                            <i class="bi bi-box-seam text-info" style="font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    <div class="col-9">
+                        <h6 class="text-muted mb-1">材料收集进度</h6>
+                        <div class="mb-2">
+                            <span class="fw-bold">{{ materials_status.provided }} / {{ materials_status.total_required }}</span>
+                            <span class="text-muted">项材料已提供</span>
+                        </div>
+                        <div class="progress material-progress mb-1">
+                            <div class="progress-bar bg-info" role="progressbar" 
+                                 style="width: {{ materials_status.provided_percent }}%;">
+                            </div>
+                        </div>
+                        <small class="text-muted">完成度: {{ materials_status.provided_percent }}%</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card progress-card border-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-3 text-center">
+                        <div class="bg-success bg-opacity-10 p-3 rounded">
+                            <i class="bi bi-check2-square text-success" style="font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    <div class="col-9">
+                        <h6 class="text-muted mb-1">材料核验进度</h6>
+                        <div class="mb-2">
+                            <span class="fw-bold">{{ materials_status.verified }} / {{ materials_status.total_required }}</span>
+                            <span class="text-muted">项材料已核验</span>
+                        </div>
+                        <div class="progress material-progress mb-1">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ materials_status.verified_percent }}%;">
+                            </div>
+                        </div>
+                        <small class="text-muted">核验率: {{ materials_status.verified_percent }}%</small>
                     </div>
                 </div>
             </div>
@@ -132,10 +319,10 @@
         </div>
         
         <div class="card mb-4">
-            <div class="card-header">
-                <i class="bi bi-card-list me-2"></i>材料清单
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-card-list me-2"></i>材料清单</span>
                 <a href="{{ url_for('applications.add_material', app_id=application.id) }}" 
-                   class="btn btn-sm btn-outline-primary float-end">
+                   class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-plus me-1"></i>添加材料
                 </a>
             </div>

@@ -4,21 +4,11 @@ from flask_login import login_required, current_user
 from app.applications import applications
 from app.applications.forms import ApplicationForm, StatusChangeForm, MaterialForm
 from app.models import (VisaApplication, Customer, VisaType, Country, 
-                        ApplicationMaterial, ApplicationStatusHistory, User)
+                        ApplicationMaterial, ApplicationStatusHistory, User,
+                        STATUS_DISPLAY_MAP, STATUS_FLOW, STATUS_CANCELLED)
 from app import db
 
-STATUS_CHOICES = [
-    ('draft', '草稿'),
-    ('pending_submission', '待提交'),
-    ('submitted', '已提交'),
-    ('embassy_received', '使馆已收'),
-    ('reviewing', '审核中'),
-    ('approved', '已出签'),
-    ('rejected', '已拒签'),
-    ('delivered', '已寄出'),
-    ('completed', '已完成'),
-    ('cancelled', '已取消')
-]
+STATUS_CHOICES = [(status, label) for status, label in STATUS_DISPLAY_MAP.items()]
 
 @applications.route('/')
 @login_required
@@ -147,10 +137,16 @@ def detail(id):
         application_id=application.id
     ).order_by(ApplicationMaterial.created_at).all()
     
+    materials_status = application.check_materials_completeness()
+    
+    flow_steps = application.get_flow_steps_for_display()
+    
     return render_template('applications/detail.html',
                          application=application,
                          status_history=status_history,
-                         materials=materials)
+                         materials=materials,
+                         materials_status=materials_status,
+                         flow_steps=flow_steps)
 
 @applications.route('/<int:id>/edit', methods=['GET', 'POST'])
 @login_required
@@ -204,11 +200,17 @@ def edit(id):
 def change_status(id):
     application = VisaApplication.query.get_or_404(id)
     form = StatusChangeForm()
-    form.status.choices = STATUS_CHOICES
+    
+    available_statuses = application.get_available_next_statuses()
+    form.status.choices = [(s, STATUS_DISPLAY_MAP.get(s, s)) for s in available_statuses]
     
     if form.validate_on_submit():
         old_status = application.status
         new_status = form.status.data
+        
+        if not application.can_transition_to(new_status):
+            flash('无法从当前状态变更到该状态', 'danger')
+            return redirect(url_for('applications.detail', id=application.id))
         
         if old_status != new_status:
             application.status = new_status
@@ -224,6 +226,9 @@ def change_status(id):
                 application.rejected_at = now
             elif new_status == 'delivered':
                 application.delivered_at = now
+            elif new_status == 'fee_paid':
+                application.payment_date = now
+                application.fee_paid = True
             
             history = ApplicationStatusHistory(
                 application_id=application.id,
@@ -240,10 +245,13 @@ def change_status(id):
         
         return redirect(url_for('applications.detail', id=application.id))
     
-    form.status.data = application.status
+    if available_statuses:
+        form.status.data = available_statuses[0]
+    
     return render_template('applications/change_status.html',
                          form=form,
-                         application=application)
+                         application=application,
+                         available_statuses=available_statuses)
 
 @applications.route('/<int:app_id>/materials/add', methods=['GET', 'POST'])
 @login_required
