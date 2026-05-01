@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}{{ customer.name }} - 客户详情 - 签证办理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('customers.list') }}">客户管理</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ customer.name }}</li>
+            </ol>
+        </nav>
+        <div>
+            <a href="{{ url_for('customers.edit', id=customer.id) }}" 
+               class="btn btn-outline-primary me-2">
+                <i class="bi bi-pencil me-1"></i>编辑
+            </a>
+            <a href="{{ url_for('applications.add', customer_id=customer.id) }}" 
+               class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>新建签证申请
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-person-badge me-2"></i>客户基本信息
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="bg-light d-inline-flex p-4 rounded-circle mb-3">
+                        <i class="bi bi-person text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="fw-bold">{{ customer.name }}</h5>
+                    {% if customer.name_en %}
+                    <p class="text-muted mb-0">{{ customer.name_en }}</p>
+                    {% endif %}
+                </div>
+                
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted w-40">性别</td>
+                        <td>{{ customer.gender or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">出生日期</td>
+                        <td>{{ customer.birth_date.strftime('%Y-%m-%d') if customer.birth_date else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">出生地</td>
+                        <td>{{ customer.birth_place or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">国籍</td>
+                        <td>{{ customer.nationality or '中国' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">学历</td>
+                        <td>{{ customer.education or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">婚姻状况</td>
+                        <td>{{ customer.marital_status or '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-passport me-2"></i>护照信息
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted w-40">护照号码</td>
+                        <td><code class="text-primary fw-bold">{{ customer.passport_number }}</code></td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">签发日期</td>
+                        <td>{{ customer.passport_issue_date.strftime('%Y-%m-%d') if customer.passport_issue_date else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">有效期至</td>
+                        <td>{{ customer.passport_expiry_date.strftime('%Y-%m-%d') if customer.passport_expiry_date else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">签发地</td>
+                        <td>{{ customer.passport_issue_place or '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-telephone me-2"></i>联系方式
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted w-40">联系电话</td>
+                        <td>{{ customer.phone or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">电子邮箱</td>
+                        <td>{{ customer.email or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">联系地址</td>
+                        <td>{{ customer.address or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">身份证号</td>
+                        <td>{{ customer.id_card_number or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">紧急联系人</td>
+                        <td>{{ customer.emergency_contact or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">紧急联系电话</td>
+                        <td>{{ customer.emergency_phone or '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-file-earmark-text me-2"></i>签证申请记录</span>
+            </div>
+            <div class="card-body p-0">
+                {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">申请编号</th>
+                                <th>签证类型</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th class="pe-3 text-end">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr>
+                                <td class="ps-3">
+                                    <code class="text-primary">{{ app.application_number }}</code>
+                                </td>
+                                <td>{{ app.visa_type.name if app.visa_type else '-' }}</td>
+                                <td>
+                                    <span class="badge badge-status {{ app.get_status_badge_class() }}">
+                                        {{ app.get_status_display() }}
+                                    </span>
+                                </td>
+                                <td class="text-muted small">{{ app.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="pe-3 text-end">
+                                    <a href="{{ url_for('applications.detail', id=app.id) }}" 
+                                       class="btn btn-sm btn-outline-primary">查看</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-file-earmark-x"></i>
+                    <p>暂无签证申请记录</p>
+                    <a href="{{ url_for('applications.add', customer_id=customer.id) }}" 
+                       class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>新建签证申请
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if customer.notes %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-sticky me-2"></i>备注
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ customer.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

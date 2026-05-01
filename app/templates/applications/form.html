@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 签证办理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('applications.list') }}">签证申请</a></li>
+                {% if application %}
+                <li class="breadcrumb-item"><a href="{{ url_for('applications.detail', id=application.id) }}">{{ application.application_number }}</a></li>
+                {% endif %}
+                <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-file-earmark-plus me-2"></i>{{ title }}
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            
+            {% if customer %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-1"></i>
+                为客户 <strong>{{ customer.name }}</strong> (护照号: {{ customer.passport_number }}) 创建签证申请
+            </div>
+            {% endif %}
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-info-circle me-1"></i>基本信息
+                    </h6>
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.visa_type_id.label(class="form-label") }} <span class="text-danger">*</span>
+                    {{ form.visa_type_id(class="form-select") }}
+                    {% for error in form.visa_type_id.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.purpose_of_visit.label(class="form-label") }}
+                    {{ form.purpose_of_visit(class="form-control", placeholder="如：旅游、商务、探亲等") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-calendar me-1"></i>行程信息
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.intended_entry_date.label(class="form-label") }}
+                    {{ form.intended_entry_date(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.intended_exit_date.label(class="form-label") }}
+                    {{ form.intended_exit_date(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.intended_stay_days.label(class="form-label") }}
+                    {{ form.intended_stay_days(class="form-control", placeholder="天数") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.entry_port.label(class="form-label") }}
+                    {{ form.entry_port(class="form-control", placeholder="入境城市/口岸") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.exit_port.label(class="form-label") }}
+                    {{ form.exit_port(class="form-control", placeholder="出境城市/口岸") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-history me-1"></i>历史记录
+                    </h6>
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.previous_visit.label(class="form-label") }}
+                    {{ form.previous_visit(class="form-select") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.previous_visit_dates.label(class="form-label") }}
+                    {{ form.previous_visit_dates(class="form-control", placeholder="如：2023年3月") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.refused_before.label(class="form-label") }}
+                    {{ form.refused_before(class="form-select") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.refused_details.label(class="form-label") }}
+                    {{ form.refused_details(class="form-control", placeholder="拒签详情（如有）") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-currency-yen me-1"></i>费用信息
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.total_fee.label(class="form-label") }}
+                    {{ form.total_fee(class="form-control", placeholder="0.00") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.fee_paid.label(class="form-label") }}
+                    {{ form.fee_paid(class="form-select") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.payment_method.label(class="form-label") }}
+                    {{ form.payment_method(class="form-select") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-truck me-1"></i>护照回寄
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.delivery_method.label(class="form-label") }}
+                    {{ form.delivery_method(class="form-select") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.delivery_contact.label(class="form-label") }}
+                    {{ form.delivery_contact(class="form-control", placeholder="收件人姓名") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.delivery_phone.label(class="form-label") }}
+                    {{ form.delivery_phone(class="form-control", placeholder="联系电话") }}
+                </div>
+                <div class="col-md-12 mb-3">
+                    {{ form.delivery_address.label(class="form-label") }}
+                    {{ form.delivery_address(class="form-control", rows=2, placeholder="详细地址") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-sticky me-1"></i>其他
+                    </h6>
+                </div>
+                <div class="col-md-12 mb-3">
+                    {{ form.internal_notes.label(class="form-label") }}
+                    {{ form.internal_notes(class="form-control", rows=3) }}
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-end">
+                {% if application %}
+                <a href="{{ url_for('applications.detail', id=application.id) }}" class="btn btn-secondary me-2">
+                    <i class="bi bi-x-circle me-1"></i>取消
+                </a>
+                {% else %}
+                <a href="{{ url_for('applications.list') }}" class="btn btn-secondary me-2">
+                    <i class="bi bi-x-circle me-1"></i>取消
+                </a>
+                {% endif %}
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
