@@ -1,0 +1,563 @@
+{% extends "base.html" %}
+
+{% block title %}{{ application.application_number }} - 签证申请详情 - 签证办理系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .process-timeline {
+        position: relative;
+    }
+    .process-timeline::before {
+        content: '';
+        position: absolute;
+        left: 20px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e2e8f0;
+    }
+    .timeline-item {
+        position: relative;
+        padding-left: 50px;
+        padding-bottom: 20px;
+    }
+    .timeline-item:last-child {
+        padding-bottom: 0;
+    }
+    .timeline-item .timeline-icon {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+    .timeline-item.completed .timeline-icon {
+        background: #10b981;
+        color: white;
+    }
+    .timeline-item.current .timeline-icon {
+        background: #3b82f6;
+        color: white;
+        animation: pulse 2s infinite;
+    }
+    .timeline-item.pending .timeline-icon {
+        background: #e5e7eb;
+        color: #9ca3af;
+    }
+    .timeline-item .timeline-label {
+        font-weight: 500;
+        margin-bottom: 2px;
+    }
+    .timeline-item.completed .timeline-label {
+        color: #10b981;
+    }
+    .timeline-item.current .timeline-label {
+        color: #3b82f6;
+    }
+    .timeline-item.pending .timeline-label {
+        color: #9ca3af;
+    }
+    .timeline-item .timeline-desc {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+    @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4); }
+        50% { box-shadow: 0 0 0 10px rgba(59, 130, 246, 0); }
+    }
+    .progress-card {
+        border-left: 4px solid;
+    }
+    .material-progress {
+        height: 8px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('applications.list') }}">签证申请</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ application.application_number }}</li>
+            </ol>
+        </nav>
+        <div>
+            <a href="{{ url_for('applications.change_status', id=application.id) }}" 
+               class="btn btn-outline-warning me-2">
+                <i class="bi bi-arrow-repeat me-1"></i>推进流程
+            </a>
+            <a href="{{ url_for('applications.edit', id=application.id) }}" 
+               class="btn btn-outline-primary me-2">
+                <i class="bi bi-pencil me-1"></i>编辑
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card border-primary">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary bg-opacity-10 p-3 rounded me-3">
+                                <i class="bi bi-file-earmark-text text-primary" style="font-size: 1.5rem;"></i>
+                            </div>
+                            <div>
+                                <h6 class="text-muted mb-1">申请编号</h6>
+                                <h5 class="fw-bold mb-0">{{ application.application_number }}</h5>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <h6 class="text-muted mb-1">当前状态</h6>
+                        <span class="badge badge-status {{ application.get_status_badge_class() }}" 
+                              style="font-size: 0.9rem; padding: 6px 12px;">
+                            <i class="bi {{ application.get_status_icon() }} me-1"></i>
+                            {{ application.get_status_display() }}
+                        </span>
+                    </div>
+                    <div class="col-md-2">
+                        <h6 class="text-muted mb-1">客户</h6>
+                        <a href="{{ url_for('customers.detail', id=application.customer.id) }}" 
+                           class="fw-bold text-decoration-none">
+                            {{ application.customer.name }}
+                        </a>
+                    </div>
+                    <div class="col-md-2">
+                        <h6 class="text-muted mb-1">签证类型</h6>
+                        <span class="fw-bold">
+                            {% if application.visa_type %}
+                            {{ application.visa_type.country.name }} - {{ application.visa_type.name }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="col-md-3">
+                        <h6 class="text-muted mb-1">办理进度</h6>
+                        <div class="d-flex align-items-center">
+                            <div class="progress flex-grow-1 me-2" style="height: 8px;">
+                                <div class="progress-bar bg-primary" role="progressbar" 
+                                     style="width: {{ application.get_progress_percentage() }}%;" 
+                                     aria-valuenow="{{ application.get_progress_percentage() }}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                </div>
+                            </div>
+                            <span class="fw-bold text-primary">{{ application.get_progress_percentage() }}%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-diagram-3 me-2"></i>办理流程
+            </div>
+            <div class="card-body">
+                <div class="process-timeline">
+                    {% for step in flow_steps %}
+                    <div class="timeline-item {{ 'completed' if step.is_completed else ('current' if step.is_current else 'pending') }}">
+                        <div class="timeline-icon">
+                            <i class="bi {{ step.icon }}"></i>
+                        </div>
+                        <div class="timeline-label">
+                            {{ step.display }}
+                            {% if step.is_decision %}
+                                {% if application.status == 'approved' %}
+                                    <span class="badge bg-success ms-2">通过</span>
+                                {% elif application.status == 'rejected' %}
+                                    <span class="badge bg-danger ms-2">拒签</span>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="timeline-desc">
+                            {% if step.is_completed %}
+                                <i class="bi bi-check-circle-fill me-1"></i>已完成
+                            {% elif step.is_current %}
+                                <i class="bi bi-hourglass-split me-1"></i>进行中
+                            {% else %}
+                                <i class="bi bi-circle me-1"></i>待处理
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card progress-card border-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-3 text-center">
+                        <div class="bg-info bg-opacity-10 p-3 rounded">
+                            <i class="bi bi-box-seam text-info" style="font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    <div class="col-9">
+                        <h6 class="text-muted mb-1">材料收集进度</h6>
+                        <div class="mb-2">
+                            <span class="fw-bold">{{ materials_status.provided }} / {{ materials_status.total_required }}</span>
+                            <span class="text-muted">项材料已提供</span>
+                        </div>
+                        <div class="progress material-progress mb-1">
+                            <div class="progress-bar bg-info" role="progressbar" 
+                                 style="width: {{ materials_status.provided_percent }}%;">
+                            </div>
+                        </div>
+                        <small class="text-muted">完成度: {{ materials_status.provided_percent }}%</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-3">
+        <div class="card progress-card border-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-3 text-center">
+                        <div class="bg-success bg-opacity-10 p-3 rounded">
+                            <i class="bi bi-check2-square text-success" style="font-size: 1.5rem;"></i>
+                        </div>
+                    </div>
+                    <div class="col-9">
+                        <h6 class="text-muted mb-1">材料核验进度</h6>
+                        <div class="mb-2">
+                            <span class="fw-bold">{{ materials_status.verified }} / {{ materials_status.total_required }}</span>
+                            <span class="text-muted">项材料已核验</span>
+                        </div>
+                        <div class="progress material-progress mb-1">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {{ materials_status.verified_percent }}%;">
+                            </div>
+                        </div>
+                        <small class="text-muted">核验率: {{ materials_status.verified_percent }}%</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-info-circle me-2"></i>申请基本信息
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted w-35">访问目的</td>
+                                <td>{{ application.purpose_of_visit or '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">预计入境日期</td>
+                                <td>{{ application.intended_entry_date.strftime('%Y-%m-%d') if application.intended_entry_date else '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">预计出境日期</td>
+                                <td>{{ application.intended_exit_date.strftime('%Y-%m-%d') if application.intended_exit_date else '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">预计停留天数</td>
+                                <td>{{ application.intended_stay_days or '-' }} 天</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">入境口岸</td>
+                                <td>{{ application.entry_port or '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">出境口岸</td>
+                                <td>{{ application.exit_port or '-' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted w-35">是否有过访问记录</td>
+                                <td>{{ '是' if application.previous_visit else '否' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">上次访问日期</td>
+                                <td>{{ application.previous_visit_dates or '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">是否曾被拒签</td>
+                                <td>{{ '是' if application.refused_before else '否' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">拒签详情</td>
+                                <td>{{ application.refused_details or '-' }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-card-list me-2"></i>材料清单</span>
+                <a href="{{ url_for('applications.add_material', app_id=application.id) }}" 
+                   class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus me-1"></i>添加材料
+                </a>
+            </div>
+            <div class="card-body p-0">
+                {% if materials %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3" style="width: 40%;">材料名称</th>
+                                <th>是否提供</th>
+                                <th>是否核验</th>
+                                <th class="pe-3 text-end">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for material in materials %}
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="fw-medium">{{ material.name }}</div>
+                                    {% if material.description %}
+                                    <small class="text-muted">{{ material.description }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if material.is_provided %}
+                                    <span class="badge bg-success">已提供</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">未提供</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if material.is_verified %}
+                                    <span class="badge bg-success">已核验</span>
+                                    {% elif material.is_provided %}
+                                    <span class="badge bg-warning">待核验</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-3 text-end">
+                                    <div class="btn-group" role="group">
+                                        <a href="{{ url_for('applications.edit_material', app_id=application.id, mat_id=material.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">编辑</a>
+                                        <form method="POST" 
+                                              action="{{ url_for('applications.delete_material', app_id=application.id, mat_id=material.id) }}" 
+                                              class="d-inline"
+                                              onsubmit="return confirm('确定要删除此材料吗？');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">删除</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-file-earmark-x"></i>
+                    <p>暂无材料</p>
+                    <a href="{{ url_for('applications.add_material', app_id=application.id) }}" 
+                       class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i>添加材料
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history me-2"></i>状态变更历史
+            </div>
+            <div class="card-body p-0">
+                {% if status_history %}
+                <div class="list-group list-group-flush">
+                    {% for record in status_history %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <span class="badge badge-status bg-primary me-2">
+                                    {{ record.get_status_display() }}
+                                </span>
+                                {% if record.notes %}
+                                <span class="text-muted">{{ record.notes }}</span>
+                                {% endif %}
+                            </div>
+                            <small class="text-muted">
+                                {{ record.changed_at.strftime('%Y-%m-%d %H:%M') }}
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state py-4">
+                    <i class="bi bi-clock-history"></i>
+                    <p>暂无状态变更记录</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-currency-yen me-2"></i>费用信息
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted">总费用</td>
+                        <td class="text-end fw-bold text-primary">¥{{ "%.2f"|format(application.total_fee or 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">支付状态</td>
+                        <td class="text-end">
+                            {% if application.fee_paid %}
+                            <span class="badge bg-success">已支付</span>
+                            {% else %}
+                            <span class="badge bg-warning">待支付</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">支付方式</td>
+                        <td class="text-end">{{ application.payment_method or '-' }}</td>
+                    </tr>
+                    {% if application.payment_date %}
+                    <tr>
+                        <td class="text-muted">支付日期</td>
+                        <td class="text-end">{{ application.payment_date.strftime('%Y-%m-%d') }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-check-circle me-2"></i>签证信息
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted w-40">签证号码</td>
+                        <td>
+                            {% if application.visa_number %}
+                            <code class="text-primary">{{ application.visa_number }}</code>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">有效期从</td>
+                        <td>{{ application.visa_validity_from.strftime('%Y-%m-%d') if application.visa_validity_from else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">有效期至</td>
+                        <td>{{ application.visa_validity_to.strftime('%Y-%m-%d') if application.visa_validity_to else '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">停留天数</td>
+                        <td>{{ application.visa_stay_days or '-' }} 天</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">入境类型</td>
+                        <td>{{ application.visa_entry_type or '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-truck me-2"></i>护照回寄
+            </div>
+            <div class="card-body">
+                <table class="table table-sm table-borderless">
+                    <tr>
+                        <td class="text-muted w-40">回寄方式</td>
+                        <td>{{ application.delivery_method or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">快递单号</td>
+                        <td>
+                            {% if application.tracking_number %}
+                            <code class="text-primary">{{ application.tracking_number }}</code>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">收件人</td>
+                        <td>{{ application.delivery_contact or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">联系电话</td>
+                        <td>{{ application.delivery_phone or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted" colspan="2">寄送地址</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">{{ application.delivery_address or '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        {% if application.rejection_reason %}
+        <div class="card mb-4 border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-x-circle me-2"></i>拒签原因
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ application.rejection_reason }}</p>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if application.internal_notes %}
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-sticky me-2"></i>内部备注
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ application.internal_notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

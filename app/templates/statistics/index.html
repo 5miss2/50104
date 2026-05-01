@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}统计报表 - 签证办理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h4 class="mb-0">
+            <i class="bi bi-bar-chart text-primary me-2"></i>统计报表
+        </h4>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small mb-1">申请总数</div>
+                        <div class="number text-primary">{{ total_applications }}</div>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-file-earmark-text text-primary" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small mb-1">客户总数</div>
+                        <div class="number text-success">{{ total_customers }}</div>
+                    </div>
+                    <div class="bg-success bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-people text-success" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small mb-1">本月新增申请</div>
+                        <div class="number text-info">{{ current_month_applications }}</div>
+                    </div>
+                    <div class="bg-info bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-calendar-check text-info" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="card stats-card border-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small mb-1">出签率</div>
+                        <div class="number text-warning">{{ approval_rate }}%</div>
+                    </div>
+                    <div class="bg-warning bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-percent text-warning" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-pie-chart me-2"></i>费用统计</span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="text-center">
+                            <div class="text-muted small mb-1">累计收入</div>
+                            <div class="display-6 text-primary fw-bold">¥{{ "%.2f"|format(total_fee) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-center">
+                            <div class="text-muted small mb-1">本月收入</div>
+                            <div class="display-6 text-success fw-bold">¥{{ "%.2f"|format(monthly_fee) }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-3">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-diagram-3 me-2"></i>快捷入口</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a href="{{ url_for('statistics.by_country') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-globe me-1"></i>按国家统计
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('statistics.by_status') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-flag me-1"></i>按状态统计
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('statistics.by_user') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-person me-1"></i>按用户统计
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('statistics.by_month') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-calendar me-1"></i>按月统计
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-flag me-2"></i>状态分布
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% set status_labels = {
+                'draft': '草稿',
+                'pending_submission': '待提交',
+                'submitted': '已提交',
+                'embassy_received': '使馆已收',
+                'reviewing': '审核中',
+                'approved': '已出签',
+                'rejected': '已拒签',
+                'delivered': '已寄出',
+                'completed': '已完成',
+                'cancelled': '已取消'
+            } %}
+            {% set status_colors = {
+                'draft': 'bg-secondary',
+                'pending_submission': 'bg-info',
+                'submitted': 'bg-primary',
+                'embassy_received': 'bg-primary',
+                'reviewing': 'bg-warning',
+                'approved': 'bg-success',
+                'rejected': 'bg-danger',
+                'delivered': 'bg-info',
+                'completed': 'bg-success',
+                'cancelled': 'bg-secondary'
+            } %}
+            {% for status, count in status_stats.items() %}
+            <div class="col-md-4 mb-3">
+                <div class="d-flex align-items-center">
+                    <span class="badge {{ status_colors.get(status, 'bg-secondary') }} me-2" 
+                          style="min-width: 80px;">
+                        {{ status_labels.get(status, status) }}
+                    </span>
+                    <span class="fw-bold">{{ count }} 件</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
