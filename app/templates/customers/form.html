@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - 签证办理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('customers.list') }}">客户管理</a></li>
+                {% if customer %}
+                <li class="breadcrumb-item"><a href="{{ url_for('customers.detail', id=customer.id) }}">{{ customer.name }}</a></li>
+                {% endif %}
+                <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-person-plus me-2"></i>{{ title }}
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-person-badge me-1"></i>基本信息
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.name.label(class="form-label") }}
+                    {{ form.name(class="form-control") }}
+                    {% for error in form.name.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.name_en.label(class="form-label") }}
+                    {{ form.name_en(class="form-control", placeholder="与护照一致") }}
+                    {% for error in form.name_en.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.gender.label(class="form-label") }}
+                    {{ form.gender(class="form-select") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.birth_date.label(class="form-label") }}
+                    {{ form.birth_date(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.birth_place.label(class="form-label") }}
+                    {{ form.birth_place(class="form-control") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.nationality.label(class="form-label") }}
+                    {{ form.nationality(class="form-control", placeholder="默认中国") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.education.label(class="form-label") }}
+                    {{ form.education(class="form-select") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.marital_status.label(class="form-label") }}
+                    {{ form.marital_status(class="form-select") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-passport me-1"></i>护照信息
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.passport_number.label(class="form-label") }} <span class="text-danger">*</span>
+                    {{ form.passport_number(class="form-control") }}
+                    {% for error in form.passport_number.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.passport_issue_date.label(class="form-label") }}
+                    {{ form.passport_issue_date(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.passport_expiry_date.label(class="form-label") }}
+                    {{ form.passport_expiry_date(class="form-control", type="date") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.passport_issue_place.label(class="form-label") }}
+                    {{ form.passport_issue_place(class="form-control") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-telephone me-1"></i>联系方式
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.phone.label(class="form-label") }}
+                    {{ form.phone(class="form-control") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.email.label(class="form-label") }}
+                    {{ form.email(class="form-control") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.id_card_number.label(class="form-label") }}
+                    {{ form.id_card_number(class="form-control") }}
+                </div>
+                <div class="col-md-12 mb-3">
+                    {{ form.address.label(class="form-label") }}
+                    {{ form.address(class="form-control", rows=2) }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.emergency_contact.label(class="form-label") }}
+                    {{ form.emergency_contact(class="form-control") }}
+                </div>
+                <div class="col-md-6 mb-3">
+                    {{ form.emergency_phone.label(class="form-label") }}
+                    {{ form.emergency_phone(class="form-control") }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-briefcase me-1"></i>工作信息
+                    </h6>
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ form.occupation.label(class="form-label") }}
+                    {{ form.occupation(class="form-control") }}
+                </div>
+                <div class="col-md-8 mb-3">
+                    {{ form.company.label(class="form-label") }}
+                    {{ form.company(class="form-control") }}
+                </div>
+                <div class="col-md-12 mb-3">
+                    {{ form.company_address.label(class="form-label") }}
+                    {{ form.company_address(class="form-control", rows=2) }}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-12">
+                    <h6 class="text-primary border-bottom pb-2 mb-3">
+                        <i class="bi bi-sticky me-1"></i>其他
+                    </h6>
+                </div>
+                <div class="col-md-12 mb-3">
+                    {{ form.notes.label(class="form-label") }}
+                    {{ form.notes(class="form-control", rows=3) }}
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-end">
+                {% if customer %}
+                <a href="{{ url_for('customers.detail', id=customer.id) }}" class="btn btn-secondary me-2">
+                    <i class="bi bi-x-circle me-1"></i>取消
+                </a>
+                {% else %}
+                <a href="{{ url_for('customers.list') }}" class="btn btn-secondary me-2">
+                    <i class="bi bi-x-circle me-1"></i>取消
+                </a>
+                {% endif %}
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}签证申请 - 签证办理系统{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">
+            <i class="bi bi-file-earmark-text text-primary me-2"></i>签证申请
+        </h4>
+        <a href="{{ url_for('applications.add') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>新建申请
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('applications.list') }}" class="row g-3">
+            <div class="col-md-3">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="申请编号、客户姓名、护照号..." 
+                           value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">全部状态</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-filter me-1"></i>筛选
+                </button>
+                {% if search or status %}
+                <a href="{{ url_for('applications.list') }}" class="btn btn-outline-secondary ms-1">
+                    <i class="bi bi-x-circle me-1"></i>清除
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        {% if applications %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">申请编号</th>
+                        <th>客户</th>
+                        <th>签证类型</th>
+                        <th>状态</th>
+                        <th>总费用</th>
+                        <th>创建时间</th>
+                        <th class="pe-3 text-end">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td class="ps-3">
+                            <code class="text-primary">{{ app.application_number }}</code>
+                        </td>
+                        <td>{{ app.customer.name }}</td>
+                        <td>
+                            {% if app.visa_type %}
+                            {{ app.visa_type.country.name }} - {{ app.visa_type.name }}
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-status {{ app.get_status_badge_class() }}">
+                                {{ app.get_status_display() }}
+                            </span>
+                        </td>
+                        <td>¥{{ "%.2f"|format(app.total_fee or 0) }}</td>
+                        <td class="text-muted small">{{ app.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td class="pe-3 text-end">
+                            <div class="btn-group" role="group">
+                                <a href="{{ url_for('applications.detail', id=app.id) }}" 
+                                   class="btn btn-sm btn-outline-primary">详情</a>
+                                <a href="{{ url_for('applications.edit', id=app.id) }}" 
+                                   class="btn btn-sm btn-outline-secondary">编辑</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+            <small class="text-muted">
+                共 {{ pagination.total }} 条记录，第 {{ pagination.page }} / {{ pagination.pages }} 页
+            </small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('applications.list', page=pagination.prev_num, search=search, status=status) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == pagination.page %}
+                            <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('applications.list', page=page_num, search=search, status=status) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('applications.list', page=pagination.next_num, search=search, status=status) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+        
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-file-earmark-x"></i>
+            <p>暂无签证申请记录</p>
+            <a href="{{ url_for('applications.add') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>新建签证申请
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
